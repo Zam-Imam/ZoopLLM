@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZoopLLM example designs</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; text-align: left; }
+textarea { resize: none; border: 0; background: none; width: 100%; display: block; }
+textarea:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--focus, #2456e6); outline-offset: 2px; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+
+/* The bar for choosing an example. Not part of any design. */
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 7px 16px; background: #fff; border-bottom: 1px solid #b9bec7; color: #22262e; font-size: 13px; }
+.demo .tabs { display: flex; gap: 4px; }
+.demo .tabs button { padding: 6px 12px; border-radius: 6px; }
+.demo .tabs button[aria-selected=true] { background: #22262e; color: #fff; }
+.demo label { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.view { flex: 1; min-height: 0; display: grid; position: relative; }
+
+.models { position: absolute; z-index: 5; width: 318px; padding: 8px; border-radius: 10px; background: var(--menu); color: var(--menu-ink); box-shadow: 0 0 0 1px var(--menu-line), 0 14px 34px rgb(10 20 40 / .28); font-size: 14px; }
+.models > button { display: block; width: 100%; padding: 9px 10px; border-radius: 6px; }
+.models > button:hover, .models > button[aria-pressed=true] { background: var(--menu-pick); }
+.models small, .models .dl small { display: block; font-size: 12.5px; opacity: .78; margin-top: 1px; }
+.models .dl { padding: 9px 10px; }
+.models .track { height: 6px; border-radius: 3px; background: var(--menu-line); margin: 7px 0 4px; overflow: hidden; }
+.models .track i { display: block; height: 100%; width: 41.5%; background: var(--menu-go); }
+
+/* ------------------------------------------------------------------ A: Stack */
+.a { --focus: #0b3b3a; --menu: #fff; --menu-ink: #12302f; --menu-line: #c6d6d3; --menu-pick: #e2eeeb; --menu-go: #0f5552;
+  grid-template-columns: minmax(230px, 27%) 1fr; background: #fff; color: #12302f; font-family: Bahnschrift, "Segoe UI", sans-serif; }
+.a .side { --focus: #ffd257; background: #0f4b49; color: #e4f1ee; display: flex; flex-direction: column; padding: 18px 22px 20px; min-height: 0; }
+.a .brand { font-size: 25px; font-stretch: 78%; font-weight: 700; }
+.a .pick { margin: 2px 0 14px; font-size: 15px; color: #b9d8d2; text-decoration: underline; text-underline-offset: 4px; align-self: flex-start; }
+.a .stack { flex: 1; min-height: 130px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.a .stack i { flex: 1; min-height: 1px; background: #2a6a66; width: 74%; transition: width .18s, background .18s; }
+.a .stack i.pin { background: #ffd257; }
+.a .stack i.next { background: #6fa9a2; }
+.a .stack i.on { background: #fff; width: 100%; transition: none; }
+.a .key { display: grid; gap: 3px; font-size: 14px; margin: 14px 0; }
+.a .key span::before { content: ""; display: inline-block; width: 18px; height: 6px; margin-right: 9px; vertical-align: 2px; background: #2a6a66; }
+.a .key .k1::before { background: #ffd257; }
+.a .side label { display: flex; justify-content: space-between; font-size: 15px; }
+.a input[type=range] { width: 100%; accent-color: #ffd257; margin: 6px 0 0; }
+.a .main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.a .thread { flex: 1; overflow: auto; padding: 34px clamp(20px, 6vw, 76px) 12px; }
+.a .turn { max-width: 660px; margin-bottom: 38px; }
+.a .q { font-size: 21px; line-height: 1.3; font-weight: 600; font-stretch: 88%; margin-bottom: 10px; text-wrap: pretty; }
+.a .ans { font: 16.5px/1.62 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.a .note { font-size: 14px; color: #4a6b68; margin-top: 10px; }
+.a .empty { max-width: 520px; padding-top: 6vh; }
+.a .empty h2 { font-size: 38px; line-height: 1.08; font-stretch: 78%; margin: 0 0 12px; }
+.a .empty p { font: 16.5px/1.6 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.a form { margin: 0 clamp(20px, 6vw, 76px) 22px; max-width: 660px; border: 2px solid #0f4b49; padding: 12px 12px 10px 15px; }
+.a form textarea { font: 16.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.a .row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-top: 6px; }
+.a .row label { display: flex; gap: 7px; align-items: center; }
+.a .row select { border: 0; background: #e2eeeb; padding: 3px 5px; }
+.a .go { margin-left: auto; background: #0f4b49; color: #fff; padding: 9px 20px; font-size: 16px; }
+.a .go.stop { background: #ffd257; color: #12302f; }
+
+/* ------------------------------------------------------------------ B: Chat */
+.b { --focus: #2749d8; --menu: #fff; --menu-ink: #1a2042; --menu-line: #d4d9ee; --menu-pick: #e9edfb; --menu-go: #2f55ea;
+  grid-template-columns: 236px 1fr; background: #fff; color: #1a2042; }
+.b .side { background: #e9edfb; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
+.b .brand { font: 650 19px "Segoe UI Variable Display", "Segoe UI", sans-serif; padding: 0 10px 12px; }
+.b .side button { padding: 9px 10px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b .side button:hover { background: #dbe2f9; }
+.b .side .new { background: #fff; margin-bottom: 14px; }
+.b .side .here { background: #cfd9f8; }
+.b .main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.b .top { display: flex; align-items: center; gap: 8px; padding: 10px 18px; font-size: 14.5px; }
+.b .top button { padding: 7px 12px; border-radius: 8px; font-weight: 600; }
+.b .top button:hover { background: #e9edfb; }
+.b .top .set { margin-left: auto; font-weight: 400; }
+.b .thread { flex: 1; overflow: auto; padding: 14px 20px; }
+.b .turn { max-width: 700px; margin: 0 auto 26px; }
+.b .q { width: fit-content; max-width: 82%; margin: 0 0 18px auto; background: #2749d8; color: #fff; padding: 10px 16px; border-radius: 18px 18px 4px 18px; line-height: 1.45; }
+.b .ans { font-size: 16px; line-height: 1.65; }
+.b .work { margin-top: 14px; }
+.b .line { display: flex; gap: 2px; height: 7px; margin-bottom: 7px; }
+.b .line i { flex: 1; border-radius: 2px; background: #dde3f7; }
+.b .line i.did { background: #7e97f3; }
+.b .line i.on { background: #2749d8; }
+.b .note { font-size: 13.5px; color: #545c84; }
+.b .empty { max-width: 700px; margin: 12vh auto 0; text-align: center; }
+.b .empty h2 { font: 650 27px/1.25 "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 0 0 8px; }
+.b form { width: calc(100% - 40px); max-width: 700px; margin: 4px auto 20px; background: #f1f4fd; border-radius: 20px; padding: 13px 10px 10px 18px; display: flex; align-items: flex-end; gap: 10px; }
+.b form:focus-within { box-shadow: 0 0 0 2px #2749d8; }
+.b form textarea { line-height: 1.5; padding-bottom: 5px; }
+.b .go { background: #2749d8; color: #fff; border-radius: 12px; padding: 8px 17px; font-weight: 600; }
+.b .go.stop { background: #1a2042; }
+.b .panel { position: absolute; right: 18px; top: 52px; z-index: 5; width: 290px; padding: 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #d4d9ee, 0 14px 34px rgb(20 30 80 / .22); display: grid; gap: 14px; font-size: 14.5px; }
+.b .panel label { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.b .panel input[type=range] { width: 100%; accent-color: #2749d8; }
+.b .panel select { border: 1px solid #b9c2e6; border-radius: 6px; background: #fff; padding: 4px; }
+
+/* ------------------------------------------------------------------ C: Queue */
+.c { --focus: #ffc39b; --menu: #2a3363; --menu-ink: #eef0fa; --menu-line: #47528c; --menu-pick: #3a457d; --menu-go: #ffc39b;
+  grid-template-columns: minmax(300px, 38%) 1fr; background: #1b2247; color: #eef0fa; }
+.c .side { background: #242c59; display: flex; flex-direction: column; min-height: 0; padding: 18px 18px 14px; }
+.c .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.c .brand { font: 600 23px "Sitka Heading", Georgia, serif; }
+.c .pick { font-size: 14px; color: #c5cbea; text-decoration: underline; text-underline-offset: 4px; }
+.c form { background: #eef0fa; color: #1b2247; border-radius: 8px; padding: 12px 10px 10px 14px; margin-bottom: 18px; }
+.c form textarea::placeholder { color: #565e8a; }
+.c form .row { display: flex; justify-content: flex-end; }
+.c .go { background: #ffc39b; color: #1b2247; font-weight: 600; border-radius: 6px; padding: 8px 15px; }
+.c .list { flex: 1; overflow: auto; display: grid; align-content: start; gap: 3px; margin: 0 -8px; padding: 2px; }
+.c .job { width: 100%; padding: 11px 12px; border-radius: 6px; }
+.c .job:hover { background: #2e3769; }
+.c .job[aria-pressed=true] { background: #3a457d; }
+.c .job b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; font-size: 15px; line-height: 1.4; }
+.c .job span { font-size: 13.5px; color: #c5cbea; }
+.c .job.done span { color: #96e3c6; }
+.c .job.run span { color: #ffc39b; }
+.c .bar { display: block; height: 4px; border-radius: 2px; background: #1b2247; margin-top: 8px; overflow: hidden; }
+.c .bar i { display: block; height: 100%; background: #ffc39b; }
+.c .foot { display: grid; gap: 8px; border-top: 1px solid #47528c; margin-top: 10px; padding-top: 12px; font-size: 14px; }
+.c .foot label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.c .foot input[type=range] { flex: 1; accent-color: #ffc39b; min-width: 60px; }
+.c .foot select { background: #1b2247; border: 0; border-radius: 4px; padding: 4px; }
+.c .read { overflow: auto; padding: clamp(28px, 7vh, 72px) clamp(24px, 6vw, 84px); font-family: "Sitka Text", Georgia, serif; }
+.c .read > div { max-width: 620px; }
+.c .q { font: 400 27px/1.32 "Sitka Heading", Georgia, serif; margin-bottom: 26px; text-wrap: pretty; }
+.c .ans { font-size: 19px; line-height: 1.72; }
+.c .note { font: 14.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #c5cbea; margin-top: 24px; }
+.c .act { display: flex; gap: 10px; margin-top: 14px; font: 14.5px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.c .act button { border: 1px solid #7b86c2; border-radius: 6px; padding: 7px 13px; }
+.c .act button:hover { background: #2e3769; }
+
+.caret { display: inline-block; width: .5em; height: 1.05em; vertical-align: -.18em; background: currentColor; opacity: .5; margin-left: 2px; }
+
+@media (max-width: 760px) {
+  .b { grid-template-columns: 1fr; } .b .side { display: none; }
+  .a { grid-template-columns: 176px 1fr; } .a .side { padding: 16px 14px; }
+  .c { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="demo" aria-label="Examples">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-act="view" data-v="a">A: Stack</button>
+    <button role="tab" data-act="view" data-v="b">B: Chat</button>
+    <button role="tab" data-act="view" data-v="c">C: Queue</button>
+  </div>
+  <span>Clickable examples. Replies are made up here, not from the model.</span>
+  <label><input type="checkbox" id="real"> Play at the 32B's real speed</label>
+</nav>
+<main class="view" id="app"></main>
+
+<script>
+const MODELS = {
+  big:   { name: "Qwen3-32B", hint: "Smartest, 3 to 22 seconds per word", units: 65, pass: 3.1 },
+  small: { name: "Qwen3-0.6B", hint: "Fast, simple answers", units: 29, pass: 0.07 },
+};
+const SKY = "The sky appears blue because Earth's atmosphere scatters shorter (blue) wavelengths of sunlight more effectively than longer (red) wavelengths, a phenomenon known as Rayleigh scattering.";
+const SAMPLE = "This is a sample reply. In the real app the model's own words appear here, one at a time, each time it finishes a trip through its layers.";
+let nextId = 4;
+const S = {
+  view: "a", model: "big", ram: 4, len: "200", think: false, menu: false, panel: false, fresh: false, sel: 2,
+  jobs: [
+    { id: 1, q: "A pen and a notebook cost 5.50 dollars together. The notebook costs 4 dollars more than the pen. How much does the pen cost?", full: "", a: "Let the cost of the pen be x dollars. Then the notebook costs x + 4 dollars. Together, they cost x + (x + 4) = 5.50, so 2x + 4 = 5.50. Solving for x, we get 2x = 1.50, so x = 0.75. The pen costs $0.75.", state: "done", secs: 257 },
+    { id: 2, q: "In one short sentence, why is the sky blue?", full: SKY, a: "The sky appears blue because", state: "run", secs: 39 },
+    { id: 3, q: "Write a polite email asking my landlord to fix the kitchen tap.", full: SAMPLE, a: "", state: "wait", secs: 0 },
+  ],
+};
+const $ = s => document.querySelector(s);
+const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const words = t => t ? t.trim().split(/\s+/).length : 0;
+const running = () => S.jobs.find(j => j.state === "run");
+const count = t => words(t) + (words(t) === 1 ? " word" : " words");
+const took = s => s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+
+// Same arithmetic as the real program: which layers a memory limit keeps in RAM.
+function pins() {
+  const n = MODELS[S.model].units;
+  if (S.model === "small" || S.ram >= 20) return new Set(Array(n).keys());
+  const count = Math.min(n - 1, Math.floor((S.ram - 1.096) / 0.3048));
+  const stream = n - 1 - count, streamed = new Set();
+  for (let j = 0; j < stream; j++) streamed.add(Math.floor((2 * j + 1) * (n - 1) / (2 * stream)));
+  return new Set([...Array(n).keys()].filter(i => !streamed.has(i)));
+}
+const held = () => S.model === "small" ? 0.9 : S.ram >= 20 ? 20.5 : S.ram + 0.4;
+
+const menu = style => !S.menu ? "" : `<div class="models" style="${style}">
+  ${Object.entries(MODELS).map(([k, m]) => `<button data-act="model" data-v="${k}" aria-pressed="${k === S.model}">${m.name}<small>${m.hint}</small></button>`).join("")}
+  <div class="dl">Qwen3-14B<div class="track"><i></i></div><small>Downloading: 41.5%, about 1 h 40 min left</small></div>
+  <button data-act="none">Add a model</button></div>`;
+const lens = `<select data-set="len" aria-label="Answer length">${[["80", "Short"], ["200", "Medium"], ["600", "Long"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`;
+const status = j => j.state === "run" ? (words(j.a) ? `${count(j.a)} so far, about ${MODELS[S.model].pass < 1 ? "15 a second" : "3 seconds each"}` : "Reading your question")
+  : j.state === "wait" ? "Waiting its turn" : j.state === "stopped" ? `Stopped after ${count(j.a)}` : `Answered in ${took(j.secs)}`;
+const answer = j => `<div class="ans" data-ans="${j.id}">${esc(j.a)}${j.state === "run" ? '<span class="caret"></span>' : ""}</div>`;
+const composer = (hint, label) => `<textarea rows="2" name="q" placeholder="${hint}" aria-label="Your question"></textarea>`;
+const goButton = () => running() ? `<button type="button" class="go stop" data-act="stop">Stop</button>` : `<button class="go">Ask</button>`;
+
+const VIEWS = {
+  a() {
+    const p = pins(), n = MODELS[S.model].units, jobs = S.fresh ? [] : S.jobs.filter(j => j.state !== "wait");
+    return `<section class="side"><div class="brand">ZoopLLM</div>
+      <button class="pick" data-act="menu" aria-expanded="${S.menu}">${MODELS[S.model].name}, change model</button>
+      <div class="stack" aria-hidden="true">${[...Array(n).keys()].map(i => `<i class="${p.has(i) ? "pin" : ""}"></i>`).join("")}</div>
+      <div class="key"><span class="k1">${p.size} layers stay in memory</span><span>${n - p.size} are read from disk</span></div>
+      <label for="ram">Memory limit <b data-ram>${S.ram} GB</b></label>
+      <input type="range" id="ram" data-set="ram" min="2" max="20" value="${S.ram}" ${S.model === "small" ? "disabled" : ""}>
+    </section>${menu("left:20px;top:78px")}
+    <section class="main"><div class="thread">${jobs.length ? jobs.map(j => `<article class="turn"><div class="q">${esc(j.q)}</div>${answer(j)}<div class="note" data-note="${j.id}">${status(j)}</div></article>`).join("")
+      : `<div class="empty"><h2>Ask a 32-billion-parameter model something</h2><p>It runs on this laptop, one layer at a time. Watch the stack: each trip from bottom to top makes one word.</p></div>`}</div>
+      <form>${composer("Ask a question")}<div class="row"><label>Answer length ${lens}</label><label><input type="checkbox" data-set="think" ${S.think ? "checked" : ""}> Think first</label>
+      <button type="button" data-act="fresh">New chat</button>${goButton()}</div></form></section>`;
+  },
+  b() {
+    const n = MODELS[S.model].units, jobs = S.fresh ? [] : S.jobs.filter(j => j.state !== "wait");
+    return `<section class="side"><div class="brand">ZoopLLM</div><button class="new" data-act="fresh">New chat</button>
+      <button class="${S.fresh ? "" : "here"}" data-act="unfresh">Pens, notebooks and the sky</button><button data-act="none">Email to my landlord</button><button data-act="none">Trip ideas for March</button></section>
+    <section class="main"><div class="top"><button data-act="menu" aria-expanded="${S.menu}">${MODELS[S.model].name} ▾</button>
+      <span class="note"><span data-mem>${held().toFixed(1)}</span> GB of memory in use</span><button class="set" data-act="panel" aria-expanded="${S.panel}">Settings</button></div>
+      <div class="thread">${jobs.length ? jobs.map(j => `<article class="turn"><div class="q">${esc(j.q)}</div>${answer(j)}
+        ${j.state === "run" ? `<div class="work"><div class="line" aria-hidden="true">${"<i></i>".repeat(n)}</div><div class="note" data-note="${j.id}">${status(j)}</div></div>` : `<div class="note" style="margin-top:8px">${status(j)}</div>`}</article>`).join("")
+      : `<div class="empty"><h2>What do you want to know?</h2><p class="note">Everything stays on this laptop. Big models take a while to answer.</p></div>`}</div>
+      <form>${composer("Message " + MODELS[S.model].name)}${goButton()}</form></section>${menu("left:min(248px,40%);top:52px")}
+      ${S.panel ? `<div class="panel"><label>Memory limit <b data-ram>${S.ram} GB</b><input type="range" data-set="ram" aria-label="Memory limit" min="2" max="20" value="${S.ram}"></label><label>Answer length ${lens}</label><label>Think before answering <input type="checkbox" data-set="think" ${S.think ? "checked" : ""}></label></div>` : ""}`;
+  },
+  c() {
+    const j = S.jobs.find(x => x.id === S.sel);
+    return `<section class="side"><div class="head"><div class="brand">ZoopLLM</div><button class="pick" data-act="menu" aria-expanded="${S.menu}">${MODELS[S.model].name}</button></div>
+      <form>${composer("Ask something, then go do something else")}<div class="row"><button class="go">Add to queue</button></div></form>
+      <div class="list">${S.jobs.map(x => `<button class="job ${x.state}" data-act="sel" data-v="${x.id}" aria-pressed="${x.id === S.sel}"><b>${esc(x.q)}</b><span data-note="${x.id}">${status(x)}</span>${x.state === "run" ? '<span class="bar"><i></i></span>' : ""}</button>`).join("")}</div>
+      <div class="foot"><label>Memory limit <input type="range" data-set="ram" min="2" max="20" value="${S.ram}" aria-label="Memory limit"><b data-ram>${S.ram} GB</b></label>
+      <label>Answer length ${lens}</label><label>Think before answering <input type="checkbox" data-set="think" ${S.think ? "checked" : ""}></label></div></section>
+    <section class="read"><div>${j ? `<div class="q">${esc(j.q)}</div>${answer(j)}<div class="note" data-note="${j.id}">${status(j)}</div>
+      <div class="act">${j.state === "run" ? '<button data-act="stop">Stop</button>' : j.state === "wait" ? '<button data-act="drop">Remove from queue</button>' : '<button data-act="copy">Copy answer</button><button data-act="none">Ask a follow-up</button>'}</div>` : `<div class="q">Pick a question to read its answer.</div>`}</div></section>${menu("left:20px;top:56px")}`;
+  },
+};
+
+function render() {
+  const app = $("#app"), draft = app.querySelector("textarea")?.value || "", typing = document.activeElement?.tagName === "TEXTAREA";
+  app.className = "view " + S.view;
+  app.innerHTML = VIEWS[S.view]();
+  app.querySelectorAll("[data-set=len]").forEach(e => e.value = S.len);
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === S.view));
+  const box = app.querySelector("textarea");
+  box.value = draft; if (typing) box.focus();
+  const t = app.querySelector(".thread"); if (t && !S.fresh) t.scrollTop = t.scrollHeight;
+}
+
+let clock = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const j = running();
+  if (j) {
+    const m = MODELS[S.model], first = !words(j.a), real = $("#real").checked;
+    const pass = (S.model === "small" ? m.pass : real ? m.pass : .8) * (first ? (real ? 7 : 2.5) : 1);
+    clock += dt / pass; j.secs += dt / pass * m.pass * (first ? 7 : 1);
+    if (clock >= 1) {
+      clock = 0;
+      j.a = j.full.split(" ").slice(0, words(j.a) + 1).join(" ");
+      if (j.a === j.full) { j.state = "done"; startNext(); render(); }
+      else {
+        document.querySelectorAll(`[data-ans="${j.id}"]`).forEach(e => e.innerHTML = esc(j.a) + '<span class="caret"></span>');
+        document.querySelectorAll(`[data-note="${j.id}"]`).forEach(e => e.textContent = status(j));
+      }
+    }
+  }
+  sweep(running() ? clock : -1);
+  requestAnimationFrame(frame);
+}
+function sweep(x) {
+  const n = MODELS[S.model].units, on = x < 0 ? -1 : Math.floor(x * n);
+  document.querySelectorAll(".a .stack i").forEach((e, i) => { e.classList.toggle("on", i === on); e.classList.toggle("next", on >= 0 && i > on && i <= on + 2); });
+  document.querySelectorAll(".b .line i").forEach((e, i) => { e.classList.toggle("did", i < on); e.classList.toggle("on", i === on); });
+  document.querySelectorAll(".c .bar i").forEach(e => e.style.width = Math.max(0, x) * 100 + "%");
+}
+function startNext() { const w = !running() && S.jobs.find(j => j.state === "wait"); if (w) { w.state = "run"; clock = 0; } }
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) { if (S.menu && !e.target.closest(".models") || S.panel && !e.target.closest(".panel")) { S.menu = S.panel = false; render(); } return; }
+  const v = b.dataset.v;
+  ({ view() { S.view = v; S.menu = S.panel = false; }, menu() { S.menu = !S.menu; S.panel = false; }, panel() { S.panel = !S.panel; S.menu = false; },
+     model() { S.model = v; S.menu = false; }, fresh() { S.fresh = true; }, unfresh() { S.fresh = false; }, sel() { S.sel = +v; },
+     stop() { const j = running(); if (j) { j.state = "stopped"; if (S.view === "c") startNext(); } }, drop() { S.jobs = S.jobs.filter(j => j.id !== S.sel); S.sel = S.jobs[0]?.id; },
+     copy() { navigator.clipboard?.writeText(S.jobs.find(j => j.id === S.sel).a).catch(() => {}); b.textContent = "Copied"; }, none() {} })[b.dataset.act]();
+  if (!["copy", "none"].includes(b.dataset.act)) render();
+});
+document.addEventListener("input", e => {
+  const k = e.target.dataset.set; if (!k) return;
+  S[k] = e.target.type === "checkbox" ? e.target.checked : k === "ram" ? +e.target.value : e.target.value;
+  if (k !== "ram") return;
+  document.querySelectorAll("[data-ram]").forEach(x => x.textContent = S.ram + " GB");
+  document.querySelectorAll("[data-mem]").forEach(x => x.textContent = held().toFixed(1));
+  const p = pins(), n = MODELS[S.model].units;
+  document.querySelectorAll(".a .stack i").forEach((x, i) => x.classList.toggle("pin", p.has(i)));
+  const key = document.querySelectorAll(".a .key span");
+  if (key.length) { key[0].textContent = p.size + " layers stay in memory"; key[1].textContent = n - p.size + " are read from disk"; }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && e.target.name === "q") { e.preventDefault(); e.target.form.requestSubmit(); }
+  if (e.key === "Escape" && (S.menu || S.panel)) { S.menu = S.panel = false; render(); }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const box = e.target.elements.q, q = box.value.trim();
+  if (!q || S.view !== "c" && running()) return;
+  if (S.fresh) { S.jobs = S.jobs.filter(j => j.state === "wait"); S.fresh = false; }
+  const j = { id: nextId++, q, full: SAMPLE, a: "", state: running() ? "wait" : "run", secs: 0 };
+  if (S.view === "c") S.jobs.push(j); else S.jobs.splice(S.jobs.filter(x => x.state !== "wait").length, 0, j);
+  S.sel = j.id; if (j.state === "run") clock = 0;
+  box.value = ""; render();
+});
+const wanted = location.hash.slice(1); if (VIEWS[wanted]) S.view = wanted;
+render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZoopLLM</title>
+<link rel="icon" href="/icon.ico">
+<script>
+const wantsDark = matchMedia("(prefers-color-scheme: dark)");
+function showTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle("dark", theme === "dark" || theme === "auto" && wantsDark.matches);
+}
+showTheme(document.documentElement.dataset.theme);
+wantsDark.addEventListener("change", () => showTheme(document.documentElement.dataset.theme));
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #fff; --side: #eff2fc; --lift: #fff; --field: #f3f5fd; --ask: #e2e8fc; --pick: #d5defa; --line: #ccd4ee;
+  --ink: #1a2042; --soft: #525a82; --blue: #2749d8; --on-blue: #fff; --off: #dce3f8; --did: #8ba0f4;
+  --gold: #e3a008; --gold-off: #f6dfa4; --bad: #b3261e; --shadow: 0 12px 36px rgb(24 34 88 / .2);
+}
+:root.dark {
+  color-scheme: dark;
+  --page: #141930; --side: #1b2140; --lift: #252d55; --field: #1f264a; --ask: #2b3568; --pick: #303b72; --line: #3b4679;
+  --ink: #e9ecfa; --soft: #a8b1d8; --blue: #93a8ff; --on-blue: #111736; --off: #2a3360; --did: #5a70d6;
+  --gold: #ffcb57; --gold-off: #6b5a35; --bad: #ff9d94; --shadow: 0 12px 36px rgb(0 0 0 / .5);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: 254px minmax(0, 1fr); background: var(--page); color: var(--ink); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
+button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+.soft { color: var(--soft); font-size: 13.5px; }
+.main-btn { background: var(--blue); color: var(--on-blue); border-radius: 10px; padding: 7px 17px; font-weight: 600; }
+.plain-btn { border-radius: 8px; padding: 6px 11px; }
+.plain-btn:hover:enabled, .plain-btn[aria-expanded=true] { background: var(--pick); }
+
+/* Sidebar */
+.side { background: var(--side); display: flex; flex-direction: column; min-height: 0; padding: 16px 12px 14px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 650 19px "Segoe UI Variable Display", "Segoe UI", sans-serif; padding: 0 8px 14px; }
+.mark { display: grid; gap: 2.5px; width: 20px; }
+.mark i { height: 4px; border-radius: 1px; background: var(--blue); width: 78%; }
+.mark i:nth-child(2) { width: 100%; background: var(--gold); }
+.new { background: var(--lift); border-radius: 10px; padding: 9px 12px; font-weight: 600; }
+.new:hover { background: var(--pick); }
+.chats { flex: 1; overflow: auto; margin: 12px 0; padding: 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; }
+.chat { position: relative; border-radius: 9px; }
+.chat:hover { background: var(--ask); } .chat .del { background: var(--ask); } .chat.here .del { background: var(--pick); }
+.chat.here { background: var(--pick); }
+.chat .open { display: block; width: 100%; padding: 8px 10px; }
+.chat .open span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat small { color: var(--soft); font-size: 12.5px; }
+.chat .del { position: absolute; inset: 0 0 0 auto; border-radius: 9px; opacity: 0; padding: 0 10px; font-size: 13px; color: var(--soft); }
+.chat:hover .del, .chat .del:focus-visible, .chat .del.sure { opacity: 1; }
+.chat .del:hover, .chat .del.sure { color: var(--bad); }
+.memory { padding: 0 8px 14px; font-size: 13.5px; }
+.memory .bar { height: 6px; border-radius: 3px; background: var(--off); margin: 6px 0; overflow: hidden; display: flex; }
+.memory .bar i { background: var(--gold); }
+.memory .bar b { background: var(--did); opacity: .55; }
+#free { width: 100%; margin-top: 8px; padding: 6px; border-radius: 9px; background: var(--lift); font-weight: 600; text-align: center; }
+#free:hover:enabled { background: var(--pick); }
+.theme { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--off); border-radius: 9px; padding: 3px; font-size: 13.5px; }
+.theme button { text-align: center; padding: 4px; border-radius: 7px; }
+.theme button[aria-pressed=true] { background: var(--lift); font-weight: 600; }
+
+/* Conversation */
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.menu-btn { display: none; }
+.thread { flex: 1; overflow: auto; padding: 30px 24px 10px; }
+.turn { max-width: 720px; margin: 0 auto 28px; }
+.q { width: fit-content; max-width: 84%; margin: 0 0 16px auto; background: var(--ask); padding: 10px 16px; border-radius: 16px 16px 4px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ans { font-size: 16px; line-height: 1.66; overflow-wrap: anywhere; }
+.ans > * { margin: 0 0 .75em; } .ans > :last-child { margin-bottom: 0; }
+.ans h3 { font-size: 17px; line-height: 1.35; margin-top: 1.1em; }
+.ans ul, .ans ol { padding-left: 1.5em; } .ans li { margin: .2em 0; }
+.ans pre { background: var(--field); border-radius: 8px; padding: 12px 14px; overflow: auto; font: 14px/1.5 "Cascadia Mono", Consolas, monospace; }
+.ans code { font: .9em "Cascadia Mono", Consolas, monospace; background: var(--field); padding: 1px 5px; border-radius: 4px; } .ans pre code { background: none; padding: 0; font: inherit; }
+.ans details { color: var(--soft); font-size: 14.5px; border-left: 3px solid var(--line); padding-left: 14px; } .ans summary { cursor: pointer; } .ans details div { white-space: pre-wrap; margin-top: 6px; }
+.layers { display: flex; gap: 2px; height: 9px; margin: 14px 0 7px; }
+.layers i { flex: 1; border-radius: 2px; background: var(--off); }
+.layers i.pin { background: var(--gold-off); }
+.layers i.did { background: var(--did); } .layers i.pin.did { background: var(--gold); }
+.layers i.on { background: var(--ink); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 9px; }
+.foot .soft { margin-right: 8px; } .foot button { font-size: 13.5px; color: var(--soft); padding: 3px 9px; }
+.foot .err { color: var(--bad); }
+.caret { display: inline-block; width: 8px; height: 1.05em; vertical-align: -.18em; border-radius: 2px; background: var(--blue); margin-left: 3px; }
+
+.empty { max-width: 720px; margin: 13vh auto 0; }
+.empty h1 { font: 650 30px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 0 0 6px; }
+.starts { display: grid; gap: 8px; margin-top: 26px; justify-items: start; }
+.starts button { background: var(--field); border-radius: 12px 12px 12px 4px; padding: 10px 16px; }
+.starts button:hover { background: var(--ask); }
+
+/* Message box */
+.box { position: relative; width: calc(100% - 48px); max-width: 744px; margin: 6px auto 20px; background: var(--field); border: 1px solid var(--line); border-radius: 16px; }
+.box:focus-within { border-color: var(--blue); }
+.box textarea { display: block; width: 100%; min-height: 54px; max-height: 210px; padding: 14px 16px 6px; border: 0; background: none; resize: none; font-size: 16px; outline: none; }
+.box textarea::placeholder { color: var(--soft); opacity: 1; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 8px; font-size: 14px; }
+.tools .end { margin-left: auto; display: flex; gap: 8px; }
+.tools select { border: 0; background: none; border-radius: 8px; padding: 6px 6px; cursor: pointer; }
+.tools select:hover { background: var(--pick); } .tools option { background: var(--lift); }
+.tools .think[aria-pressed=true] { background: var(--blue); color: var(--on-blue); }
+.stop-btn { border: 1px solid var(--ink); border-radius: 10px; padding: 6px 15px; font-weight: 600; }
+.trouble { max-width: 744px; width: calc(100% - 48px); margin: 0 auto; color: var(--bad); font-size: 14px; }
+
+.pop { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 5; width: 340px; max-width: 100%; max-height: 62vh; overflow: auto; background: var(--lift); border-radius: 14px; padding: 8px; box-shadow: 0 0 0 1px var(--line), var(--shadow); font-size: 14.5px; }
+.pop .item { display: block; width: 100%; padding: 9px 11px; border-radius: 9px; }
+.pop button.item:hover, .pop .item[aria-pressed=true] { background: var(--pick); }
+.pop .item b { font-weight: 600; } .pop .item .soft { display: block; }
+.pop .track { height: 6px; border-radius: 3px; background: var(--off); overflow: hidden; margin: 7px 0 4px; } .pop .track i { display: block; height: 100%; background: var(--blue); }
+.pop .load { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .pop .load button { color: var(--blue); font-weight: 600; font-size: 14px; }
+.pop.mem { padding: 16px; left: auto; right: 0; }
+.pop.mem .main-btn { margin-top: 10px; font-size: 14px; } .pop.mem label { display: flex; justify-content: space-between; } .pop.mem input { width: 100%; accent-color: var(--gold); margin: 8px 0 0; }
+
+dialog { width: 440px; max-width: calc(100% - 32px); border: 0; border-radius: 16px; padding: 22px; background: var(--lift); color: var(--ink); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgb(10 14 36 / .5); }
+dialog h2 { font-size: 19px; margin: 0 0 4px; } dialog input { width: 100%; margin: 14px 0 8px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--page); }
+dialog .ends { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+@media (max-width: 760px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; position: fixed; inset: 0 auto 0 0; width: 272px; z-index: 9; box-shadow: var(--shadow); }
+  .side.show { display: flex; }
+  .menu-btn { display: block; margin: 10px 12px 0; align-self: flex-start; }
+  .thread { padding-top: 14px; }
+}
+</style>
+</head>
+<body>
+<aside class="side" aria-label="Chats">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>ZoopLLM</div>
+  <button class="new" data-act="new">New chat</button>
+  <div class="chats" id="chats"></div>
+  <div class="memory"><div id="memory"></div><button id="free" data-act="free" title="The next question will load the model again" hidden>Free memory now</button></div>
+  <div class="theme" role="group" aria-label="Colours">
+    <button data-act="theme" data-v="light">Light</button><button data-act="theme" data-v="dark">Dark</button><button data-act="theme" data-v="auto">Auto</button>
+  </div>
+</aside>
+<main class="main">
+  <button class="menu-btn plain-btn" data-act="side">Chats</button>
+  <div class="thread" id="thread"></div>
+  <p class="trouble" id="trouble" role="alert" hidden></p>
+  <form class="box" id="box">
+    <div id="pop"></div>
+    <textarea id="text" rows="1" aria-label="Your question"></textarea>
+    <div class="tools">
+      <button type="button" class="plain-btn" id="model" data-act="pop" data-v="models" aria-expanded="false"></button>
+      <select id="length" aria-label="Answer length"><option value="100">Short answers</option><option value="300">Medium answers</option><option value="1000">Long answers</option></select>
+      <button type="button" class="plain-btn think" id="think" data-act="think">Think first</button>
+      <button type="button" class="plain-btn" id="ram" data-act="pop" data-v="memory" aria-expanded="false"></button>
+      <span class="end"><button type="button" class="stop-btn" id="stop" data-act="stop" hidden>Stop</button><button class="main-btn">Send</button></span>
+    </div>
+  </form>
+</main>
+<dialog id="add">
+  <form id="find">
+    <h2>Add a model</h2>
+    <p class="soft">Type a model's name from huggingface.co. It is shrunk to 4-bit while it downloads.</p>
+    <input id="repo" placeholder="Qwen/Qwen3-8B" aria-label="Model name" autocomplete="off" spellcheck="false">
+    <p id="found" role="status"></p>
+    <div class="ends"><button type="button" class="plain-btn" data-act="close">Cancel</button><button class="main-btn" id="go">Check size</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const gb = b => b >= 9.95e9 ? Math.round(b / 1e9) + " GB" : (b / 1e9).toFixed(1) + " GB";
+const BUSY = ["waiting", "loading", "reading", "writing"];
+const STARTS = ["Explain compound interest with a simple example", "Write a polite email asking my landlord to fix a leaking tap", "Suggest five quick dinners that use eggs"];
+const me = crypto.randomUUID();
+let st = null, here = null, pop = null, preview = null, found = null, timer = 0, wasBusy = false, asked = 0;
+
+async function api(path, data) {
+  const r = await fetch("/api/" + path, data ? { method: "POST", headers: { "Content-Type": "application/json", "X-Zoop": "1" }, body: JSON.stringify(data) } : {});
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || "Something went wrong.");
+  return body;
+}
+function trouble(text) { const t = $("#trouble"); t.hidden = !text; if (t.textContent !== (text || "")) t.textContent = text || ""; }
+async function act(path, data) {
+  try { const r = await api(path, data); trouble(""); await poll(); return r; }
+  catch (e) { trouble(e instanceof TypeError ? "ZoopLLM isn't running. Open it again from its icon." : e.message); }
+}
+
+/* ---- drawing */
+const mark = t => esc(t)
+  .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^\n]+?)\*\*/g, "<b>$1</b>")
+  .replace(/(^|[\s(])\*([^\s*][^*\n]*?)\*(?=[\s).,;:!?]|$)/g, "$1<i>$2</i>")
+  .replace(/\$ ([^$\n]+?) \$/g, "<i>$1</i>");
+function prose(text) {
+  let out = "", para = [], list = null;
+  const flush = () => { if (para.length) out += `<p>${para.map(mark).join("<br>")}</p>`; para = []; if (list) out += `<${list.tag}${list.from > 1 ? ` start="${list.from}"` : ""}>${list.items.map(i => `<li>${mark(i)}</li>`).join("")}</${list.tag}>`; list = null; };
+  text.split(/(```[^\n]*\n[\s\S]*?(?:\n```|$))/).forEach((part, n) => {
+    if (n % 2) { flush(); out += `<pre><code>${esc(part.replace(/^```[^\n]*\n/, "").replace(/\n?```$/, ""))}</code></pre>`; return; }
+    for (const line of part.split("\n")) {
+      const item = line.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/), head = line.match(/^#{1,6}\s+(.*)/);
+      if (item) { const tag = item[1] ? "ul" : "ol"; if (para.length || list && list.tag !== tag) flush(); list ??= { tag, from: +item[2], items: [] }; list.items.push(item[3]); }
+      else if (head) { flush(); out += `<h3>${mark(head[1])}</h3>`; }
+      else if (!line.trim()) { if (!list) flush(); }
+      else if (list && /^\s/.test(line)) list.items[list.items.length - 1] += " " + line.trim();
+      else { if (list) flush(); para.push(line); }
+    }
+  });
+  flush();
+  return out;
+}
+function answer(m) {
+  const t = m.text.match(/^\s*<think>([\s\S]*?)(<\/think>([\s\S]*)|$)/), writing = m.state === "writing";
+  const thought = t && t[1].trim(), said = t ? (t[3] || "").trim() : m.text;
+  return (thought ? `<details ${writing && !t[2] ? "open" : ""}><summary>${writing && !t[2] ? "Thinking" : "What it was thinking"}</summary><div>${esc(thought)}</div></details>` : "")
+    + (writing ? prose(said).replace(/((?:<\/li><\/[uo]l>|<\/p>|<\/h3>|<\/code><\/pre>)?)$/, '<span class="caret"></span>$1') : prose(said));
+}
+const time = s => s < 60 ? `${Math.max(1, Math.round(s))} s` : s < 3600 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+const words = t => (t.replace(/<\/?think>/g, " ").match(/\S+/g) || []).length;
+const pace = p => !p ? "" : p < .5 ? `, about ${Math.round(1 / p)} a second` : `, about ${p < 9.5 ? p.toFixed(1) : Math.round(p)} s each`;
+function status(m) {
+  if (m.state === "waiting") return "Waiting its turn";
+  if (m.state === "loading") return `Loading ${m.name}`;
+  if (m.state === "reading") return "Reading your question";
+  const w = words(m.text), n = `${w} word${w === 1 ? "" : "s"}`;
+  if (m.state === "writing") return n + pace(m.pace && w && m.pace * m.tokens / w);
+  return { done: `Answered in ${time(m.seconds)} by ${m.name}`, cut: `Reached the answer length after ${time(m.seconds)}`, stopped: m.tokens ? `Stopped after ${n}` : "Stopped" }[m.state] || "";
+}
+function drawThread() {
+  const box = $("#thread"), chat = here && st.chat;
+  if (!chat) {
+    const none = !st.models.length, text = none ? "Add a model to get started" : "What do you want to know?";
+    if (box.dataset.key !== text) box.innerHTML = `<div class="empty"><h1>${text}</h1><p class="soft">${none ? "Models come from huggingface.co and run entirely on this computer." : "Everything stays on this computer. Bigger models give better answers but take minutes, so you can ask and come back later."}</p>
+      <div class="starts">${none ? '<button data-act="add">Add a model</button>' : STARTS.map(s => `<button data-act="start">${s}</button>`).join("")}</div></div>`;
+    box.dataset.key = text;
+    return;
+  }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  if (box.dataset.key !== chat.id) { box.innerHTML = ""; box.dataset.key = chat.id; }
+  chat.messages.forEach((m, i) => {
+    let el = document.getElementById("m" + m.id);
+    if (!el) { el = document.createElement("div"); el.id = "m" + m.id; el.className = "turn"; if (m.role === "user") el.style.marginBottom = 0; box.append(el); }
+    if (m.role === "user") { if (!el.firstChild) el.innerHTML = `<div class="q">${esc(m.text)}</div>`; return; }
+    const last = i === chat.messages.length - 1, running = st.run?.reply === m.id;
+    if (!el.firstChild) el.innerHTML = '<div class="ans"></div><div class="layers" aria-hidden="true" hidden></div><div class="foot"></div>';
+    const [ans, layers, foot] = el.children, key = m.text.length + m.state;
+    if (ans.dataset.key !== key) {
+      const open = ans.querySelector("details")?.open;
+      ans.innerHTML = answer(m); ans.dataset.key = key;
+      if (open && m.state === "writing") ans.querySelector("details")?.setAttribute("open", "");
+    }
+    const moving = running && st.run.units && m.state !== "loading" && !(m.pace && m.pace < .4);
+    layers.hidden = !moving;
+    if (moving) {
+      if (layers.children.length !== st.run.units) layers.innerHTML = "<i></i>".repeat(st.run.units);
+      const pins = new Set(st.run.pinned);
+      [...layers.children].forEach((c, u) => c.className = (pins.has(u) ? "pin " : "") + (u < st.run.unit ? "did" : u === st.run.unit ? "on" : ""));
+    }
+    const line = m.state === "error" ? `<span class="soft err">${esc(m.note)}</span>` : `<span class="soft">${esc(status(m))}</span>`;
+    const buttons = m.state === "waiting" ? '<button class="plain-btn" data-act="drop">Remove</button>' : BUSY.includes(m.state) ? "" :
+      (m.text ? '<button class="plain-btn" data-act="copy">Copy</button>' : "") + (last ? (m.text && ["cut", "stopped"].includes(m.state) ? '<button class="plain-btn" data-act="continue">Continue</button>' : "") + '<button class="plain-btn" data-act="again">Try again</button>' : "");
+    if (foot.dataset.key !== line + buttons) { foot.innerHTML = line + buttons; foot.dataset.key = line + buttons; }
+  });
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function put(el, html) { if (el.dataset.key !== html) { el.innerHTML = html; el.dataset.key = html; } }
+function drawSide() {
+  put($("#chats"), st.chats.map(c => `<div class="chat ${c.id === here ? "here" : ""}"><button class="open" data-act="open" data-v="${c.id}"><span>${esc(c.title)}</span>${c.busy ? `<small>${c.busy === "waiting" ? "Waiting its turn" : "Answering"}</small>` : ""}</button><button class="del" data-act="delete" data-v="${c.id}" aria-label="Delete ${esc(c.title)}">Delete</button></div>`).join(""));
+  const m = st.memory, other = Math.max(0, m.total - m.free - m.used);
+  put($("#memory"), `ZoopLLM is using <b>${gb(m.used)}</b><div class="bar" aria-hidden="true"><i style="width:${(m.used / m.total * 100).toFixed(1)}%"></i><b style="width:${(other / m.total * 100).toFixed(1)}%"></b></div><span class="soft">${gb(m.free)} of ${gb(m.total)} memory is free</span>`);
+  $("#free").hidden = !m.loaded || !!st.run || st.chats.some(c => c.busy);
+  document.querySelectorAll(".theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === st.settings.theme));
+}
+function drawBox() {
+  const s = st.settings, model = st.models.find(m => m.id === s.model);
+  $("#model").textContent = model ? model.name + " ▾" : "Add a model";
+  $("#ram").textContent = `${s.ram_gb} GB limit ▾`; $("#ram").hidden = !model;
+  $("#think").setAttribute("aria-pressed", s.think);
+  if (document.activeElement !== $("#length")) $("#length").value = [100, 300, 1000].includes(s.max_tokens) ? s.max_tokens : 300;
+  $("#text").placeholder = st.run ? "Ask the next question, it will wait its turn" : "Ask anything";
+  $("#stop").hidden = !st.run;
+  document.querySelectorAll("[data-act=pop]").forEach(b => b.setAttribute("aria-expanded", b.dataset.v === pop));
+  if (pop === "models") put($("#pop"), `<div class="pop">${st.models.map(m => `<button type="button" class="item" data-act="model" data-v="${esc(m.id)}" aria-pressed="${m.id === s.model}"><b>${esc(m.name)}</b><span class="soft">${gb(m.bytes)}, ${m.bits === 4 ? "4-bit" : "full precision"}</span></button>`).join("")}
+    ${st.downloads.map(d => `<div class="item"><div class="load"><b>${esc(d.name)}</b><button type="button" data-act="${d.active ? "pause" : "resume"}" data-v="${esc(d.active ? d.id : d.repo)}">${d.active ? "Pause" : "Resume"}</button></div><div class="track"><i style="width:${d.total ? d.have / d.total * 100 : 0}%"></i></div>
+      <span class="soft">${d.error ? esc(d.error) : !d.total ? (d.active ? "Starting the download" : "Paused") : `${d.active ? "Downloading" : "Paused"}: ${(d.have / d.total * 100).toFixed(1)}% of ${gb(d.total)}${d.left ? `, ${time(d.left)} left` : ""}`}</span></div>`).join("")}
+    <button type="button" class="item" data-act="add">Add a model</button></div>`);
+  else if (pop === "memory") {
+    if (!$("#limit")) { $("#pop").innerHTML = `<div class="pop mem"><label for="limit">Memory limit for the model <b id="limit-now"></b></label><input type="range" id="limit" min="1" max="${Math.max(4, Math.floor(st.memory.total / 1e9))}" step="1" value="${s.ram_gb}"><div class="layers" id="kept" aria-hidden="true"></div><p class="soft" id="limit-note"></p><button type="button" class="main-btn" id="limit-use" data-act="limit" hidden></button></div>`; delete $("#pop").dataset.key; loadPreview(s.ram_gb); }
+  } else put($("#pop"), "");
+}
+async function loadPreview(ram) {
+  const turn = ++asked;
+  $("#limit-now").textContent = ram + " GB";
+  let p; try { p = await api(`preview?model=${encodeURIComponent(st.settings.model)}&ram_gb=${ram}`); } catch (e) { p = { error: e.message }; }
+  if (turn !== asked || !$("#limit")) return;
+  if (p.error) { $("#limit-use").hidden = true; $("#kept").innerHTML = ""; $("#limit-note").textContent = p.error; return; }
+  const pins = new Set(p.pinned), disk = p.units - pins.size;
+  $("#kept").innerHTML = [...Array(p.units).keys()].map(u => `<i class="${pins.has(u) ? "pin did" : ""}"></i>`).join("");
+  $("#limit-note").textContent = !disk ? "The whole model stays in memory. This is the fastest way to run it."
+    : `${pins.size} of ${p.units} layers stay in memory, the rest are read from disk for every word. ` + (p.held > p.room ? "This limit is more memory than you have free right now, so expect everything to slow down." : p.better ? "There isn't enough free memory to keep those close, so a higher limit is faster." : p.cached ? "You have enough free memory for Windows to keep those close, so a higher limit won't help much." : "That is about as high as it can go with the memory you have free now.");
+  $("#limit-use").hidden = !p.better; $("#limit-use").textContent = `Use ${p.better} GB`; $("#limit-use").dataset.v = p.better;
+}
+
+/* ---- polling */
+async function poll() {
+  clearTimeout(timer);
+  const wanted = here;
+  try {
+    const next = await api("state?window=" + me + (wanted ? "&chat=" + wanted : ""));
+    if (wanted === here) {
+      if (!st) trouble("");
+      st = next;
+      if (here && !st.chat) here = null;
+      drawThread(); drawSide(); drawBox();
+      if (wasBusy && !st.run && document.hidden) document.title = "Answer ready";
+      wasBusy = !!st.run;
+    }
+    if ($("#trouble").textContent.startsWith("ZoopLLM isn't")) trouble("");
+  } catch (e) { trouble("ZoopLLM isn't running. Open it again from its icon."); }
+  clearTimeout(timer);
+  timer = setTimeout(poll, st?.run ? 120 : 1500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { document.title = "ZoopLLM"; poll(); } });
+
+// Tell the server this window is closing, so that it can quit once it isn't needed.
+addEventListener("pagehide", () => {
+  clearTimeout(timer);
+  fetch("/api/goodbye", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Zoop": "1" }, body: JSON.stringify({ window: me }) }).catch(() => {});
+});
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+
+/* ---- actions */
+function open(id) { here = id; pop = null; $(".side").classList.remove("show"); $("#text").focus(); return poll().then(() => { const t = $("#thread"); t.scrollTop = t.scrollHeight; }); }
+function grow() { const t = $("#text"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+const ACTS = {
+  new() { open(null); }, open(v) { open(v); }, side() { $(".side").classList.toggle("show"); },
+  delete(v, b) { if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Sure?"; setTimeout(() => { b.classList.remove("sure"); b.textContent = "Delete"; }, 3000); return; } if (here === v) here = null; act("delete", { chat: v }); },
+  theme(v) { showTheme(v); act("settings", { theme: v }); },
+  pop(v) { pop = pop === v ? null : v; $("#pop").innerHTML = ""; delete $("#pop").dataset.key; drawBox(); },
+  model(v) { pop = null; act("settings", { model: v }); },
+  limit(v) { $("#limit").value = v; loadPreview(+v); act("settings", { ram_gb: +v }); },
+  think() { act("settings", { think: !st.settings.think }); },
+  free(v, b) { b.disabled = true; act("free", {}).finally(() => b.disabled = false); },
+  stop() { if (st.run) act("stop", { reply: st.run.reply }); },
+  drop(v, b) { act("stop", { reply: b.closest(".turn").id.slice(1) }); },
+  again() { act("again", { chat: here }); }, continue() { act("continue", { chat: here }); },
+  copy(v, b) { const m = st.chat.messages.find(m => "m" + m.id === b.closest(".turn").id); navigator.clipboard.writeText(m.text.replace(/^\s*<think>[\s\S]*?(<\/think>|$)/, "").trim()).then(() => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); }, () => trouble("Couldn't copy. Select the text instead.")); },
+  start(v, b) { $("#text").value = b.textContent; grow(); $("#text").focus(); },
+  add() { pop = null; drawBox(); found = null; $("#found").textContent = ""; $("#go").textContent = "Check size"; $("#go").disabled = false; $("#add").showModal(); },
+  close() { $("#add").close(); },
+  pause(v) { act("pause", { id: v }); }, resume(v) { act("download", { repo: v }); },
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (b) return ACTS[b.dataset.act](b.dataset.v, b);
+  if (pop && !e.target.closest(".pop")) { pop = null; drawBox(); }
+  if (!e.target.closest(".side")) $(".side").classList.remove("show");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) { pop = null; drawBox(); } });
+$("#text").addEventListener("input", grow);
+$("#text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#box").requestSubmit(); } });
+$("#length").addEventListener("change", e => act("settings", { max_tokens: +e.target.value }));
+$("#pop").addEventListener("input", e => { if (e.target.id === "limit") loadPreview(+e.target.value); });
+$("#pop").addEventListener("change", e => { if (e.target.id === "limit") act("settings", { ram_gb: +e.target.value }); });
+$("#box").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("#text").value;
+  if (!text.trim()) return;
+  const r = await act("ask", { text, chat: here });
+  if (r) { $("#text").value = ""; grow(); await open(r.chat); }
+});
+$("#repo").addEventListener("input", () => { found = null; $("#go").textContent = "Check size"; $("#go").disabled = false; $("#found").textContent = ""; });
+$("#find").addEventListener("submit", async e => {
+  e.preventDefault();
+  const say = $("#found"), go = $("#go");
+  go.disabled = true;
+  try {
+    if (!found) {
+      say.textContent = "Checking";
+      found = await api("lookup", { repo: $("#repo").value });
+      const fits = found.free > found.need;
+      say.textContent = `${gb(found.download)} to download. It needs about ${gb(found.need)} of disk space and you have ${gb(found.free)} free.` + (fits ? "" : " Free up some space first.");
+      go.textContent = `Download ${gb(found.download)}`; go.disabled = !fits;
+    } else { await api("download", { repo: found.repo }); $("#add").close(); pop = "models"; await poll(); }
+  } catch (e) { say.textContent = e.message; go.disabled = false; }
+});
+poll(); $("#text").focus();
+</script>
+</body>
+</html>
